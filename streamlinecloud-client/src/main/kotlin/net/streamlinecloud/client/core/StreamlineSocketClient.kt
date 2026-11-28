@@ -1,14 +1,22 @@
 package net.streamlinecloud.client.core
 
 import com.google.gson.Gson
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import net.streamlinecloud.api.socket.SocketRequest
 import net.streamlinecloud.api.socket.SocketResponse
 import net.streamlinecloud.client.adapter.SocketAdapter
 import org.hildan.krossbow.stomp.StompClient
 import org.hildan.krossbow.stomp.StompSession
+import org.hildan.krossbow.stomp.WebSocketClosedUnexpectedly
 import org.hildan.krossbow.stomp.sendText
 import org.hildan.krossbow.stomp.subscribeText
 import org.hildan.krossbow.websocket.ktor.KtorWebSocketClient
+import java.util.concurrent.ConcurrentHashMap
 
 class StreamlineSocketClient(
     val url: String,
@@ -22,6 +30,8 @@ class StreamlineSocketClient(
 
     val adapters: MutableList<SocketAdapter> = mutableListOf()
     private val subscribedTopics: MutableList<String> = mutableListOf()
+    private val jobs = ConcurrentHashMap<String, Job>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     suspend fun connect(key: String) {
 
@@ -44,24 +54,35 @@ class StreamlineSocketClient(
         session?.sendText("/app${topic}", request?.let { Gson().toJson(it) } ?: "")
     }
 
-    private suspend fun subscribe(topic: String) {
+    private fun subscribe(topic: String) {
         subscribedTopics.add(topic)
 
-        session?.subscribeText(topic)?.collect { msg ->
-            run {
-                adapters.stream().filter { it.topic == topic }.toList().forEach { adapter ->
-                    adapter.receive(Gson().fromJson(msg, SocketResponse::class.java))
+        jobs[topic] = scope.launch {
+            try {
+                session?.subscribeText(topic)?.collect { msg ->
+                    run {
+                        adapters.stream().filter { it.topic == topic }.toList().forEach { adapter ->
+                            adapter.receive(Gson().fromJson(msg, SocketResponse::class.java))
+                        }
+                    }
                 }
+            } catch (exception: WebSocketClosedUnexpectedly) {
+                cancel()
+                jobs.remove(topic)
+                onError(exception)
+                onDisconnect()
             }
         }
+
     }
 
-    suspend fun inject(adapter: SocketAdapter) {
+    fun inject(adapter: SocketAdapter) {
         adapters.add(adapter)
         if (!subscribedTopics.contains(adapter.topic)) subscribe(adapter.topic)
     }
 
     suspend fun disconnect() {
+        jobs.forEach { it.value.cancel() }
         session?.disconnect()
         onDisconnect()
     }

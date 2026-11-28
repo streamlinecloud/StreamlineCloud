@@ -1,5 +1,6 @@
 package net.streamlinecloud.main;
 
+import kotlin.UInt;
 import kotlin.Unit;
 import net.streamlinecloud.api.util.StreamlineState;
 import net.streamlinecloud.client.core.StreamlineApiClient;
@@ -125,6 +126,10 @@ public class CloudMain {
                 Cache.i().getConfig().getNetwork().getBackendSocketUrl(),
                 Cache.i().getConfig().getNetwork().getBackendAccessKey(),
                 StreamlineCloud.getLogger(),
+                serverToStart -> {
+                    StreamlineCloud.getLogger().debug("Received server start call: " + serverToStart.getName());
+                    return Unit.INSTANCE;
+                },
                 error -> {
                     StreamlineCloud.getLogger().error("Backend connection error: " + error + "- make sure your backend is online, reachable and that your credentials are correct. Check out the NetworkConfig part in your data/config.json!");
                     StreamlineCloud.shutDown();

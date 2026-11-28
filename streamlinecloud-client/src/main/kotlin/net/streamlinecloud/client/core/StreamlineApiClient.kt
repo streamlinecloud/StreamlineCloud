@@ -3,24 +3,20 @@ package net.streamlinecloud.client.core
 import com.google.gson.Gson
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import net.streamlinecloud.api.node.StreamlineNode
+import net.streamlinecloud.api.server.StreamlineServer
 import net.streamlinecloud.api.terminal.StreamlineLogger
 import net.streamlinecloud.client.manager.GroupManager
 import net.streamlinecloud.client.manager.HeartbeatManager
-import kotlin.time.Duration.Companion.milliseconds
+import net.streamlinecloud.client.manager.ServerManager
 
 class StreamlineApiClient(
     val url: String,
     val socketUrl: String,
     val key: String,
     val logger: StreamlineLogger,
+    val receiveServerStart: (StreamlineServer) -> Unit,
     private val onError: (String) -> Unit,
 ) {
 
@@ -29,6 +25,7 @@ class StreamlineApiClient(
 
     val groupManager: GroupManager = GroupManager(this)
     val heartbeatManager: HeartbeatManager = HeartbeatManager(this)
+    val serverManager: ServerManager = ServerManager(this)
 
     val socketClient: StreamlineSocketClient = StreamlineSocketClient(
         socketUrl,
@@ -41,8 +38,12 @@ class StreamlineApiClient(
             logger.info("Backend connection error: ${it.message}")
         },
         onDisconnect = {
-            logger.warning("Disconnected from backend")
-            heartbeatManager.stopHeartbeatJob()
+            if (connected) {
+                connected = false
+                logger.warning("Disconnected from backend")
+                heartbeatManager.stopHeartbeatJob()
+                onError("Socket connection error")
+            }
         }
     )
 
@@ -76,6 +77,7 @@ class StreamlineApiClient(
         socketClient.connect(key)
         socketClient.inject(groupManager)
         socketClient.inject(heartbeatManager)
+        socketClient.inject(serverManager)
     }
 
     suspend fun disconnect() {

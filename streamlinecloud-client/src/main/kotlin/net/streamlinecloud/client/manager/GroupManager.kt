@@ -25,6 +25,9 @@ class GroupManager(
 
     private val groups: MutableList<StreamlineGroup> = mutableListOf()
 
+    /*
+     * Fetch existing groups
+     */
     suspend fun init() {
         val groupListType = object : TypeToken<List<StreamlineGroup>>() {}.type
         val groups: List<StreamlineGroup> = Gson().fromJson(apiClient.httpClient.get("/groups").bodyAsText(), groupListType)
@@ -43,11 +46,12 @@ class GroupManager(
      * An internal function used to receive new data
      */
     override fun receive(response: SocketResponse) {
-        if (!response.sender.equals("GroupService")) return
+        if (!response.sender.endsWith("GroupService")) return
 
         val gson = Gson()
         val contentJson: String = gson.toJson(response.content)
         val new: StreamlineGroup = gson.fromJson(contentJson, object : TypeToken<StreamlineGroup>() {}.type)
+
         if (response.responseType == SocketResponseType.UPDATE) {
             groups.removeIf { group -> group.name == new.name }
             groups.add(new)

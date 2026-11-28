@@ -69,6 +69,8 @@ class ServerService(
             runningServers.add(server)
 
             println("Server " + server.name + " prepared (group:  " + server.group + " node: " + node.displayname + ")")
+
+            serverSocket.sendToAll(SocketResponse(server, this.javaClass.name, SocketResponseType.UPDATE))
         }
     }
 
