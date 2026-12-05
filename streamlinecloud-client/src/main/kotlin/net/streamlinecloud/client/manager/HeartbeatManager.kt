@@ -39,8 +39,6 @@ class HeartbeatManager(
 
     fun startHeartbeatJob() {
 
-        apiClient.logger.debug("Starting heartbeat job")
-
         heartbeatJob?.cancel()
         heartbeatJob = CoroutineScope(Dispatchers.Default).launch {
             while (isActive) {
@@ -51,7 +49,6 @@ class HeartbeatManager(
     }
 
     fun stopHeartbeatJob() {
-        apiClient.logger.debug("Stopping heartbeat job")
         heartbeatJob?.cancel()
         heartbeatJob = null
     }
