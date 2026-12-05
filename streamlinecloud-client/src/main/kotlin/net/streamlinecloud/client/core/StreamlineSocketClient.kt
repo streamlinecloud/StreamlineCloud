@@ -19,6 +19,7 @@ import org.hildan.krossbow.websocket.ktor.KtorWebSocketClient
 import java.util.concurrent.ConcurrentHashMap
 
 class StreamlineSocketClient(
+    val apiClient: StreamlineApiClient,
     val url: String,
     private val onSuccess: () -> Unit,
     private val onError: (Throwable) -> Unit,
@@ -79,6 +80,7 @@ class StreamlineSocketClient(
     fun inject(adapter: SocketAdapter) {
         adapters.add(adapter)
         if (!subscribedTopics.contains(adapter.topic)) subscribe(adapter.topic)
+        apiClient.logger.debug("[${adapter.javaClass.name}] Subscribed to ${adapter.topic}")
     }
 
     suspend fun disconnect() {

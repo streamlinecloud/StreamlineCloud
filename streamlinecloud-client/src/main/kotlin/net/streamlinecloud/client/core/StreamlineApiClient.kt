@@ -28,6 +28,7 @@ class StreamlineApiClient(
     val serverManager: ServerManager = ServerManager(this)
 
     val socketClient: StreamlineSocketClient = StreamlineSocketClient(
+        this,
         socketUrl,
         onSuccess = {
             connected = true
