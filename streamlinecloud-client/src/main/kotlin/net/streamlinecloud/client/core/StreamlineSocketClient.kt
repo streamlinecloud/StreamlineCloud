@@ -80,7 +80,7 @@ class StreamlineSocketClient(
     fun inject(adapter: SocketAdapter) {
         adapters.add(adapter)
         if (!subscribedTopics.contains(adapter.topic)) subscribe(adapter.topic)
-        apiClient.logger.debug("[${adapter.javaClass.name}] Subscribed to ${adapter.topic}")
+        apiClient.logger.debug("${adapter.javaClass.simpleName} -> subscribed to: ${adapter.topic}")
     }
 
     suspend fun disconnect() {
