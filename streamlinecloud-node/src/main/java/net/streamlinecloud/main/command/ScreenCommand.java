@@ -16,6 +16,7 @@ public class ScreenCommand extends CloudCommand {
 
     @Override
     public void execute(String[] args) {
+        /*
 
         if (args.length != 2) {
             StreamlineCloud.log("Please specify a server name");
@@ -36,6 +37,8 @@ public class ScreenCommand extends CloudCommand {
                 RunningServerManager.getInstance().getServerByName(Cache.i().getCurrentScreenServerName()).disableScreen();
             server.enableScreen();
         }
+
+         */
     }
 
 }

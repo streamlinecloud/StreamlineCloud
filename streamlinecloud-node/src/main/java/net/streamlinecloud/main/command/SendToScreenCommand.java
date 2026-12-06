@@ -25,6 +25,6 @@ public class SendToScreenCommand extends CloudCommand {
 
         sb.deleteCharAt(sb.length() - 1);
 
-        RunningServerManager.getInstance().getServerByName(Cache.i().getCurrentScreenServerName()).addCommand(sb.toString());
+        //RunningServerManager.getInstance().getServerByName(Cache.i().getCurrentScreenServerName()).addCommand(sb.toString());
     }
 }

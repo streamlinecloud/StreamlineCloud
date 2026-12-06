@@ -1,14 +1,11 @@
 package net.streamlinecloud.main.core.server;
 
 import lombok.Getter;
-import net.streamlinecloud.api.group.StreamlineGroup;
+import net.streamlinecloud.api.server.StreamlineServer;
 import net.streamlinecloud.api.util.StreamlineState;
 import net.streamlinecloud.main.StreamlineCloud;
-import net.streamlinecloud.main.config.MainConfig;
 import net.streamlinecloud.main.core.group.CloudGroup;
 import net.streamlinecloud.main.utils.Cache;
-import net.streamlinecloud.main.utils.Utils;
-import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.util.*;
@@ -16,13 +13,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Responsible for managing all servers running on the current node
+ */
 @Getter
 public class RunningServerManager {
 
     List<RunningServer> runningServers = new ArrayList<>();
     List<RunningServer> serversWaitingForStart = new ArrayList<>();
     HashMap<RunningServer, RunningServer> restartingServers = new HashMap<>();
-    HashMap<String, RunningServer> serverRegister = new HashMap<>();
 
     @Getter
     private static RunningServerManager instance;
@@ -34,7 +33,6 @@ public class RunningServerManager {
 
         if (Cache.i().isFirstLaunch()) return;
         task();
-        if (Cache.i().getConfig().getFallback().isDynamicFallbackControl()) fallbackControlTask();
     }
 
     public void task() {
@@ -87,57 +85,6 @@ public class RunningServerManager {
         }
     }
 
-    public void fallbackControlTask() {
-        MainConfig.FallbackConfig config = Cache.i().getConfig().getFallback();
-        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-
-        Runnable runnable = () -> {
-
-            RunningServer fallbackServer = getServerByName(config.getFallbackGroup() + "-1");
-            if (fallbackServer == null) return;
-
-            Integer[] count = Utils.getNetworkOnlineCount();
-            int fallbackSize = fallbackServer.getMaxOnlineCount();
-            int puffer = config.getDynamicFallbackPuffer();
-            int online = count[0];
-            int max = count[1];
-
-            if (puffer + online >= max) return;
-            int neededServers = (int) Math.ceil((double) (online + puffer) / fallbackSize);
-
-            StreamlineGroup fallbackGroup = StreamlineCloud.getGroupManager().getGroup(config.getFallbackGroup());
-            //TODO: Implement, when the new server manager is finished
-            /*List<RunningServer> fallbackServers = CloudGroupManager.getInstance().getGroupOnlineServers(fallbackGroup);
-
-            if (neededServers > fallbackServers.size()) {
-                StreamlineCloud.log("DynamicFallbackControl is starting a fallback server... (needed: " + neededServers + ", online: " + fallbackServers.size() + ")");
-
-                startServerByGroup(fallbackGroup, "Automatic fallback control feature");
-            }
-            if (neededServers < fallbackServers.size()) {
-                StreamlineCloud.log("DynamicFallbackControl is stopping a fallback server... (needed: " + neededServers + ", online: " + fallbackServers.size() + ")");
-
-                RunningServer target = fallbackServers.stream()
-                        .min(Comparator.comparingInt(s -> s.getOnlinePlayers().size()))
-                        .orElse(null);
-
-                target.stop();
-            }*/
-        };
-
-        scheduler.scheduleAtFixedRate(runnable, 0, 30, TimeUnit.SECONDS);
-    }
-
-    /**
-     * @param name The name of the wanted server (without the uuid) (like just lobby-1)
-     * @return Returns the prioritized server with this name. Could return different servers if the server gets replaced
-     */
-    public RunningServer getServerByName(String name) {
-
-        return serverRegister.getOrDefault(name, null);
-
-    }
-
     /**
      * @param uuid The uuid of the wanted server
      * @return Returns the unique server with the same uuid
@@ -153,39 +100,7 @@ public class RunningServerManager {
     }
 
     /**
-     * Returns a list of {@link RunningServer CloudServers} by the given name. <br>
-     * This function support wildcard and is intended to use for wildcards.<br>
-     * Normally it returns only one CloudServer if not used with a wildcard.<br>
-     * Example: <code>lobby-1 or proxy-1</code> would return a list with only one server.<br>
-     * Example: <code>lobby-* or proxy-*</code> would return a list with all servers in a specific group or with a specific naming pattern.<br>
-     * You cannot use <code>*</code> alone. This is intended and disabled for security reasons.<br>
-     * @param name name of the server or wildcard.
-     * @return list of a CloudServer if found otherwise null
-     */
-    public @Nullable List<RunningServer> getServersByName(String name) {
-
-        if (name.endsWith("-*")) {
-
-            List<RunningServer> servers = new ArrayList<>();
-            for (RunningServer runningServer : RunningServerManager.getInstance().getRunningServers()) {
-                if (runningServer.getName().contains(name.substring(0, name.length() - 1))) servers.add(runningServer);
-            }
-            if (servers.isEmpty()) return null;
-            return servers;
-
-        } else {
-
-            RunningServer server = getServerByName(name);
-            if (server == null) return null;
-            return Collections.singletonList(server);
-
-        }
-
-    }
-
-    /**
      * Starts a new server of a group if needed to reach the minOnlineCount of the group
-     *
      * @param group The target group
      */
     private void startServersIfNeeded(CloudGroup group) {
@@ -202,33 +117,13 @@ public class RunningServerManager {
         }*/
     }
 
-
-
-    public String startServerByGroup(CloudGroup cloudGroup, String startedBy) {
-        return startServerByGroup(cloudGroup, new ArrayList<>(), startedBy);
-    }
-
-    public String startServerByGroup(CloudGroup cloudGroup, List<String> templates, String startedBy) {
-        RunningServer server = new RunningServer(cloudGroup.getName() + "-" + calculateServerNumber(cloudGroup), cloudGroup.getRuntime(), startedBy);
+    public String starServer(StreamlineServer server, String startedBy) {
+        /*RunningServer server = new RunningServer(cloudGroup.getName() + "-" + calculateServerNumber(cloudGroup), cloudGroup.getRuntime(), startedBy);
         server.setGroup(cloudGroup.getName());
         server.setCustomTemplates(templates);
-        serverRegister.put(server.getName(), server);
         getServersWaitingForStart().add(server);
-        return server.getUuid();
-    }
-
-    public int calculateServerNumber(CloudGroup g) {
-
-        /*ArrayList<Integer> usedNumbers = new ArrayList<>();
-        for (RunningServer server : CloudGroupManager.getInstance().getGroupOnlineServers(g)) {
-            usedNumbers.add(Integer.valueOf(server.getName().split("-")[1]));
-        }
-
-        for (int i = 1; true; i++) {
-            if (!usedNumbers.contains(i)) return i;
-        }*/
-        return 1;
-
+        return server.getUuid();*/
+        return "";
     }
 
 }

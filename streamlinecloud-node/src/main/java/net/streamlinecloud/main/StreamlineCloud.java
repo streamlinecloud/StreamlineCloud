@@ -8,13 +8,13 @@ import net.streamlinecloud.api.util.StreamlineState;
 import net.streamlinecloud.client.core.StreamlineApiClient;
 import net.streamlinecloud.client.core.StreamlineHttpClient;
 import net.streamlinecloud.client.manager.GroupManager;
+import net.streamlinecloud.client.manager.ServerManager;
 import net.streamlinecloud.main.core.group.CloudGroup;
 import net.streamlinecloud.main.core.group.GroupTemplatesManager;
 import net.streamlinecloud.main.core.server.RunningServerManager;
 import net.streamlinecloud.main.terminal.NodeLogger;
 import net.streamlinecloud.main.terminal.command.CommandManager;
 import net.streamlinecloud.main.utils.*;
-import net.streamlinecloud.main.backend.BackEndMain;
 import net.streamlinecloud.main.core.server.RunningServer;
 import lombok.Getter;
 import lombok.SneakyThrows;
@@ -41,6 +41,9 @@ public class StreamlineCloud {
     private static GroupManager groupManager;
 
     @Getter
+    private static ServerManager serverManager;
+
+    @Getter
     private static StreamlineHttpClient httpClient;
 
     @Getter
@@ -55,6 +58,7 @@ public class StreamlineCloud {
     public static void injectClient(StreamlineApiClient client) {
         if (clientInjected) return;
         groupManager = client.getGroupManager();
+        serverManager = client.getServerManager();
         httpClient = client.getHttpClient();
 
         clientInjected = true;
@@ -138,8 +142,6 @@ public class StreamlineCloud {
         }
 
         Cache.i().getPluginManager().executeStop();
-
-        BackEndMain.stop();
 
         if (Cache.i().isFirstLaunch()) {
             NodeLogger.logSingle("");

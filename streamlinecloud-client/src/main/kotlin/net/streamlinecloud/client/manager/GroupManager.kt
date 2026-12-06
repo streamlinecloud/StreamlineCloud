@@ -117,4 +117,5 @@ class GroupManager(
     fun groupExists(name: String): Boolean {
         return groups.stream().anyMatch { existingGroup -> existingGroup.name == name }
     }
+
 }

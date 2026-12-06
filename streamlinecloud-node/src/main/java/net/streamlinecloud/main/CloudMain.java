@@ -158,9 +158,9 @@ public class CloudMain {
         commandMap.add(new GroupsCommand());
         commandMap.add(new NodesCommand());
         commandMap.add(new VersionCommand());
+        commandMap.add(new ServersCommand());
 
         registerCommand(new HelpCommand());
-        registerCommand(new ServersCommand());
         registerCommand(new TemplatesCommand());
         registerCommand(new ShortcutsCommand());
         registerCommand(new LanguageCommand());

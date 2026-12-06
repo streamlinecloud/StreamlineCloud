@@ -28,19 +28,5 @@ public class UptimeCommand extends CloudCommand {
             return;
         }
 
-
-            if (RunningServerManager.getInstance().getServerByName(args[1]) == null) {
-                StreamlineCloud.log("Server not found");
-                return;
-            }
-
-            RunningServer server = RunningServerManager.getInstance().getServerByName(args[1]);
-
-            long dif_intime = Calendar.getInstance().getTimeInMillis() - server.getStartupTime();
-            long dif_insec = dif_intime / 1000 % 60;
-            long dif_inmin = (dif_intime / (1000 * 60)) % 60;
-            long dif_inhour = (dif_intime / (1000 * 60 * 60)) % 24;
-            long dif_inday = (dif_intime / (1000 * 60 * 60 * 24)) % 365;
-            StreamlineCloud.log("Uptime from Server " + args[1] + ": " + dif_inday + "d " + dif_inhour + "h " + dif_inmin + "m " + dif_insec + "s");
     }
 }

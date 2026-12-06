@@ -5,7 +5,6 @@ import io.javalin.Javalin;
 import net.streamlinecloud.api.rest.RconData;
 import net.streamlinecloud.api.util.StreamlineState;
 import net.streamlinecloud.main.config.MainConfig;
-import net.streamlinecloud.main.backend.socket.ServerSocket;
 import net.streamlinecloud.main.extension.ExtensionManager;
 import lombok.Getter;
 import lombok.Setter;
@@ -42,7 +41,6 @@ public class Cache {
     public Javalin backend;
     public final HashMap<String, RconData> rconDetails = new HashMap<>();
     public int currentAnimationLine = 1;
-    public ServerSocket serverSocket;
     public int networkPlayerCount = 0;
 
     public static Cache i() {

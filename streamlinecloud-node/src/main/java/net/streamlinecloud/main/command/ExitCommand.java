@@ -14,6 +14,6 @@ public class ExitCommand extends CloudCommand {
 
     @Override
     public void execute(String[] args) {
-        RunningServerManager.getInstance().getServerByName(Cache.i().getCurrentScreenServerName()).disableScreen();
+        //RunningServerManager.getInstance().getServerByName(Cache.i().getCurrentScreenServerName()).disableScreen();
     }
 }

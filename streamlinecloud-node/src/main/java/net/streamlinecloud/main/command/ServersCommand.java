@@ -1,24 +1,50 @@
 package net.streamlinecloud.main.command;
 
+import com.google.gson.Gson;
 import net.streamlinecloud.api.group.StreamlineGroup;
 import net.streamlinecloud.api.server.ServerRuntime;
+import net.streamlinecloud.api.server.StreamlineServer;
+import net.streamlinecloud.api.terminal.ReplacePaket;
 import net.streamlinecloud.main.StreamlineCloud;
 import net.streamlinecloud.main.core.group.CloudGroup;
 import net.streamlinecloud.main.core.server.RunningServer;
 import net.streamlinecloud.main.core.server.RunningServerManager;
 import net.streamlinecloud.main.terminal.api.CloudCommand;
+import net.streamlinecloud.main.terminal.command.StreamlineCommand;
+import net.streamlinecloud.main.terminal.command.StreamlineCommandTree;
+import net.streamlinecloud.main.terminal.command.StreamlineSubcommand;
 import net.streamlinecloud.main.utils.Cache;
+import net.streamlinecloud.main.utils.Utils;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-public class ServersCommand extends CloudCommand {
+public class ServersCommand extends StreamlineCommand {
 
     public ServersCommand() {
-        setName("servers");
+        super("servers", "Mange all servers", new StreamlineCommandTree()
+                        .add(new StreamlineSubcommand("list", ((variables, logger) -> {
+                            logger.info("Servers Running on this node:");
+
+                            for (RunningServer server : RunningServerManager.getInstance().getRunningServers()) {
+                                logger.info("- " + server.getName());
+                            }
+
+                            logger.info("Servers Running on the current cluster:");
+                            for (StreamlineServer server : StreamlineCloud.getServerManager().getServers()) {
+                                logger.info("- " + server.getName());
+                            }
+
+                        })))
+                );
+        setDefaultSubCommand("list");
         setAliases(new String[]{"s"});
-        setDescription("Manage current online servers");
+        addCompleter();
     }
 
     public void sendHelp() {
@@ -26,7 +52,6 @@ public class ServersCommand extends CloudCommand {
         StreamlineCloud.log("-> servers help");
     }
 
-    @Override
     public void execute(String[] args) {
 
         if (args.length == 1) {  
@@ -74,7 +99,7 @@ public class ServersCommand extends CloudCommand {
                 break;
 
             default:
-                List<RunningServer> servers = RunningServerManager.getInstance().getServersByName(args[1]);
+                List<RunningServer> servers = new ArrayList<>();
 
                 if (servers != null) {
 

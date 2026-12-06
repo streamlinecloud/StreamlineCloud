@@ -57,8 +57,6 @@ public class RunningServer extends StreamlineServer {
         setName(name);
         setStartedBy(startedBy);
 
-        RunningServerManager.getInstance().getServerRegister().put(getName(), this);
-
         ServerPreStartEvent serverPreStartEvent = eventManager.callEvent(new ServerPreStartEvent(getName(), runtime, getUuid(),ServerState.PREPARING));
 
         if (serverPreStartEvent.isCancelled()) {
@@ -108,7 +106,7 @@ public class RunningServer extends StreamlineServer {
                 .registerTypeAdapter(RunningServer.class, new StreamlineServerSerializer())
                 .create();
 
-        Cache.i().getServerSocket().sendUpdate(this);
+        //Cache.i().getServerSocket().sendUpdate(this);
 
         File file;
         StreamlineGroup group = getGroupDirect();
@@ -335,7 +333,7 @@ public class RunningServer extends StreamlineServer {
 
         if (RunningServerManager.getInstance().getRestartingServers().containsKey(this)) {
             RunningServer oldServer = RunningServerManager.getInstance().getRestartingServers().get(this);
-            Cache.i().getServerSocket().sendTo(oldServer, new SocketMessage(SocketMessage.SocketMessageType.MOVE_SERVER, getUuid()));
+            //Cache.i().getServerSocket().sendTo(oldServer, new SocketMessage(SocketMessage.SocketMessageType.MOVE_SERVER, getUuid()));
 
             StreamlineCloud.log(getName() + " restarted");
             return;
@@ -380,7 +378,7 @@ public class RunningServer extends StreamlineServer {
 
     private void delete() {
 
-        Cache.i().serverSocket.sendUpdate(this);
+        //Cache.i().serverSocket.sendUpdate(this);
 
 
         ServerDeleteEvent serverDeleteEvent = eventManager.callEvent(new ServerDeleteEvent(getName(), getUuid()));
@@ -450,7 +448,7 @@ public class RunningServer extends StreamlineServer {
     }
 
     public void send(SocketMessage message) {
-        Cache.i().getServerSocket().sendTo(this, message);
+        //Cache.i().getServerSocket().sendTo(this, message);
     }
 
     public void disableScreen() {

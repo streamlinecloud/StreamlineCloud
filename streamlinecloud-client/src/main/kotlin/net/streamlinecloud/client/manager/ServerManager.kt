@@ -2,6 +2,7 @@ package net.streamlinecloud.client.manager
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import net.streamlinecloud.api.group.StreamlineGroup
 import net.streamlinecloud.api.server.ServerState
 import net.streamlinecloud.api.server.StreamlineServer
 import net.streamlinecloud.api.socket.SocketRequest
@@ -39,6 +40,13 @@ class ServerManager(
 
     override suspend fun send(request: SocketRequest?) {
         TODO("Not yet implemented")
+    }
+
+    /**
+     * @return All [StreamlineServer]'s existing in the current cluster
+     */
+    fun getServers(): List<StreamlineServer> {
+        return servers.toList()
     }
 
 }
