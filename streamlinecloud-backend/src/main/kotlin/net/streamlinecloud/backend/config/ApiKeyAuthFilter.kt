@@ -20,7 +20,7 @@ class ApiKeyAuthFilter(
 ) : OncePerRequestFilter() {
 
     val publicPaths = listOf(
-        "/session/setup",
+        "/session/setup-autoconfigure",
         "/swagger-ui/**",
         "/v3/api-docs/**",
         "/public/**",
