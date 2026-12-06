@@ -31,7 +31,7 @@ class StreamlineApiClient(
         socketUrl,
         onSuccess = {
             connected = true
-            logger.info("Backend connection established")
+            logger.info("Backend connection established as ${node?.displayname}")
             heartbeatManager.startHeartbeatJob()
         },
         onError = {

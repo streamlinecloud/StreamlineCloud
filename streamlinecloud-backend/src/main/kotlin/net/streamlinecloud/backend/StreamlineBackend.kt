@@ -1,5 +1,6 @@
 package net.streamlinecloud.backend
 
+import net.streamlinecloud.backend.util.HumanReadableIdGenerator
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.persistence.autoconfigure.EntityScan
 import org.springframework.boot.runApplication

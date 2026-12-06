@@ -8,6 +8,7 @@ import net.streamlinecloud.backend.entity.Credential
 import net.streamlinecloud.backend.repository.NodeRepository
 import net.streamlinecloud.backend.service.ActiveSessionService
 import net.streamlinecloud.backend.service.NodeService
+import net.streamlinecloud.backend.util.HumanReadableIdGenerator
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.Authentication
@@ -26,7 +27,8 @@ import org.springframework.web.bind.annotation.RestController
 class SessionController(
     val nodeRepository: NodeRepository,
     val nodeService: NodeService,
-    val sessionService: ActiveSessionService
+    val sessionService: ActiveSessionService,
+    val idGenerator: HumanReadableIdGenerator = HumanReadableIdGenerator()
 ) {
 
     @Operation(summary = "Generates a session with administration privileges", description = "Can only be executed once and if no other session exists")
@@ -41,7 +43,7 @@ class SessionController(
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
 
         return ResponseEntity.ok(
-            nodeService.register("Main Node", isWorker = true, isAdmin = true)
+            nodeService.register(idGenerator.next(), isWorker = true, isAdmin = true)
         )
 
     }

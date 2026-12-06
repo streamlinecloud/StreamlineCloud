@@ -56,7 +56,7 @@ class NodeService(
         nodeRepository.save(
             StreamlineNode(
                 uuid,
-                "Main Node",
+                displayname,
                 isWorker,
                 isAdmin,
                 ""
