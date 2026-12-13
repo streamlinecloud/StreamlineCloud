@@ -37,7 +37,7 @@ public class ServersCommand extends StreamlineCommand {
 
                             logger.info("Servers Running on the current cluster:");
                             for (StreamlineServer server : StreamlineCloud.getServerManager().getServers()) {
-                                logger.info("- " + server.getName());
+                                logger.info("- " + server.getName() + " - " + server.getServerState());
                             }
 
                         })))

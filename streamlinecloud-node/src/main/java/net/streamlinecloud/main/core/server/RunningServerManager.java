@@ -1,6 +1,7 @@
 package net.streamlinecloud.main.core.server;
 
 import lombok.Getter;
+import net.streamlinecloud.api.server.ServerState;
 import net.streamlinecloud.api.server.StreamlineServer;
 import net.streamlinecloud.api.server.impl.StreamlineServerImpl;
 import net.streamlinecloud.api.util.StreamlineState;
@@ -83,10 +84,16 @@ public class RunningServerManager {
             try {
                 server.start(new File(server.getGroupDirect().getJavaExec().equals("%default") ? Cache.i().getConfig().getDefaultJavaPath() : server.getGroupDirect().getJavaExec()));
             } catch (Exception e) {
-                StreamlineCloud.log("Failed to start " + server.getStreamlineServer().getName() + " - " + e.getMessage() + " - started by " + server.getStartedBy());
+                StreamlineCloud.getLogger().error("Failed to start " + server.getStreamlineServer().getName() + ": " + e.getClass().getName() + ": " + e.getMessage());
                 getServersWaitingForStart().remove(server);
                 server.kill();
+
+                StreamlineServer streamlineServer = getStreamlineServerByUuid(server.uuid);
+                streamlineServer.setServerState(ServerState.START_REJECTED_BY_NODE);
+
+                StreamlineCloud.getServerManager().update(streamlineServer);
             }
+
             getServersWaitingForStart().remove(server);
         }
     }

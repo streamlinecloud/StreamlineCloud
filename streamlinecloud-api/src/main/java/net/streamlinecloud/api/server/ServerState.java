@@ -39,5 +39,10 @@ public enum ServerState {
      * The server has encountered a fatal error.
      * Logs should be dumped before deleting.
      */
-    ERROR
+    ERROR,
+
+    /**
+     * The responsible node is unable to start the server.
+     */
+    START_REJECTED_BY_NODE
 }

@@ -3,6 +3,7 @@ package net.streamlinecloud.client.manager
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.runBlocking
 import net.streamlinecloud.api.group.StreamlineGroup
 import net.streamlinecloud.api.server.ServerState
 import net.streamlinecloud.api.server.StreamlineServer
@@ -50,6 +51,29 @@ class ServerManager(
 
     override suspend fun send(request: SocketRequest?) {
         TODO("Not yet implemented")
+    }
+
+    /**
+     * Updates a server
+     *
+     * @param server The StreamlineServer
+     * @return True if updated successfully, false otherwise
+     */
+    fun update(server: StreamlineServer): Boolean {
+        return runBlocking {
+            if (!groupExists(server.uuid)) return@runBlocking false
+            apiClient.httpClient.put("/servers", Gson().toJson(server))
+            true
+        }
+    }
+
+    /**
+     * Checks if a server with a specific uuid exists
+     *
+     * @return True if a [StreamlineServer] with the given uuid exists, otherwise false
+     */
+    fun groupExists(uuid: String): Boolean {
+        return servers.stream().anyMatch { server -> server.uuid == uuid }
     }
 
     /**
