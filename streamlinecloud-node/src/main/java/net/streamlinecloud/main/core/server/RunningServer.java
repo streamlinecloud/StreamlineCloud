@@ -2,6 +2,9 @@ package net.streamlinecloud.main.core.server;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+import net.streamlinecloud.api.exception.SoftwareNotInstalledException;
 import net.streamlinecloud.api.group.StreamlineGroup;
 import net.streamlinecloud.api.rest.RconData;
 import net.streamlinecloud.api.exception.TooManyAttemptsException;
@@ -34,7 +37,11 @@ import java.util.concurrent.*;
 import static net.streamlinecloud.main.extension.ExtensionManager.eventManager;
 
 @Getter @Setter
-public class RunningServer extends StreamlineServer {
+@RequiredArgsConstructor
+public class RunningServer {
+
+    @NonNull
+    String uuid;
 
     long startupTime = Calendar.getInstance().getTimeInMillis();
     List<String> logs = new ArrayList<>();
@@ -51,53 +58,41 @@ public class RunningServer extends StreamlineServer {
     boolean staticServer = false;
     boolean isRestarting = false;
 
-    public RunningServer(String name, ServerRuntime runtime, String startedBy) {
-        setRuntime(runtime);
-        setUuid(String.valueOf(UUID.randomUUID()).split("-")[0]);
-        setName(name);
-        setStartedBy(startedBy);
+    public void start(File javaExec) throws Exception {
 
-        ServerPreStartEvent serverPreStartEvent = eventManager.callEvent(new ServerPreStartEvent(getName(), runtime, getUuid(),ServerState.PREPARING));
-
-        if (serverPreStartEvent.isCancelled()) {
-            return;
-        }
-
-        RunningServerManager.getInstance().getRunningServers().add(this);
-        setServerState(ServerState.PREPARING);
-    }
-
-    public void start(File javaExec) throws IOException {
-
+        /*
+        TODO: Auto-Restart
         if (getGroupDirect().getAutoRestartMinutes() != -1)
             setStopTime(System.currentTimeMillis() + getGroupDirect().getAutoRestartMinutes() * 60 * 1000L);
 
+         */
+
         if (getGroupDirect().getSoftwareName() == null) {
-            StreamlineCloud.log("The group " + getGroup() + " does not have a software defined");
+            StreamlineCloud.log("The group " + getStreamlineServer().getGroup() + " does not have a software defined.");
             return;
+
         }
 
         if (getGroupDirect().getSoftwareName().equals("default")) getGroupDirect().setSoftwareName(Cache.i().getConfig().getDefaultSoftwareName());
 
         if (SoftwareManager.getInstance().getSoftware(getGroupDirect().getSoftwareName()) == null) {
-            StreamlineCloud.log("The software " + getGroupDirect().getSoftwareName() + " is not installed");
-            return;
+            throw new SoftwareNotInstalledException("The software " + getGroupDirect().getSoftwareName() + " is not installed");
         }
 
         setStaticServer(getGroupDirect().isStaticGroup());
-        setServerState(ServerState.STARTING);
-        setPort(getFreePort());
+        getStreamlineServer().setServerState(ServerState.STARTING);
+        //TODO: setPort(getFreePort());
 
         if (!isStaticServer()) {
 
             StreamlineCloud.log("sc.server.starting", new ReplacePaket[]{
-                    new ReplacePaket("%1", getName() + "-" + getUuid()),
-                    new ReplacePaket("%2", "temp/" + getName())
+                    new ReplacePaket("%1", getStreamlineServer().getName() + "-" + getUuid()),
+                    new ReplacePaket("%2", "temp/" + getStreamlineServer().getName())
             });
         } else {
 
             StreamlineCloud.log("sc.server.starting", new ReplacePaket[]{
-                    new ReplacePaket("%1", getName()),
+                    new ReplacePaket("%1", getStreamlineServer().getName()),
                     new ReplacePaket("%2", "static/" + getUuid())
             });
         }
@@ -111,16 +106,16 @@ public class RunningServer extends StreamlineServer {
         File file;
         StreamlineGroup group = getGroupDirect();
         ServerStartEvent serverStartEvent = eventManager.callEvent(new ServerStartEvent(
-                getName(),
+                getStreamlineServer().getName(),
                 getUuid(),
-                getGroup(),
-                getServerState(),
+                getStreamlineServer().getGroup(),
+                getStreamlineServer().getServerState(),
                 isStaticServer(),
-                getPort()));
+                getStreamlineServer().getPort()));
 
         if (serverStartEvent.isCancelled()) return;
 
-        file = isStaticServer() ? new File(Cache.i().homeFile + "/static/" + getName()) : new File(Cache.i().homeFile + "/temp/" + getName() + "-" + getUuid());
+        file = isStaticServer() ? new File(Cache.i().homeFile + "/static/" + getStreamlineServer().getName()) : new File(Cache.i().homeFile + "/temp/" + getStreamlineServer().getName() + "-" + getUuid());
         Utils.runMkdir(file.mkdirs());
 
         serverFolder = file;
@@ -136,12 +131,12 @@ public class RunningServer extends StreamlineServer {
 
         //Copy Templates
         List<String> t = new ArrayList<>();
-        StreamlineGroup g = StreamlineCloud.getGroupManager().getGroup(getGroup());
+        StreamlineGroup g = StreamlineCloud.getGroupManager().getGroup(getStreamlineServer().getGroup());
 
         assert g != null;
         customTemplates.addAll(g.getTemplates());
 
-        t.add(Cache.i().homeFile.getPath() + "/templates/default/" + getRuntime().toString().toLowerCase());
+        t.add(Cache.i().homeFile.getPath() + "/templates/default/" + getStreamlineServer().getRuntime().toString().toLowerCase());
         for (String s : customTemplates) t.add(Cache.i().homeFile.getPath() + "/templates/" + s);
         t.add(Cache.i().homeFile.getPath() + "/data/software/" + SoftwareManager.getInstance().getSoftware(getGroupDirect().getSoftwareName()).getFolder());
         Utils.copyFolder(t, file.getPath());
@@ -152,21 +147,21 @@ public class RunningServer extends StreamlineServer {
         if (propertiesFile.exists()) properties.load(Files.newBufferedReader(Path.of(propertiesFile.toURI())));
         else Utils.runMkdir(propertiesFile.createNewFile());
         String rconpw = StreamlineCloud.generateApiKey();
-        Cache.i().getRconDetails().put(getRconUuid(), new RconData(getIp(), getPort() + 1, rconpw));
+        Cache.i().getRconDetails().put(getStreamlineServer().getRconUuid(), new RconData(getStreamlineServer().getIp(), getStreamlineServer().getPort() + 1, rconpw));
 
-        properties.setProperty("server-port", String.valueOf(getPort()));
+        properties.setProperty("server-port", String.valueOf(getStreamlineServer().getPort()));
         properties.setProperty("online-mode", String.valueOf(false));
         properties.setProperty("enforce-secure-profile", String.valueOf(false));
         properties.setProperty("enable-rcon", "true");
-        properties.setProperty("rcon.port", String.valueOf(getPort() + 1));
+        properties.setProperty("rcon.port", String.valueOf(getStreamlineServer().getPort() + 1));
         properties.setProperty("rcon.password", rconpw);
 
         properties.store(Files.newBufferedWriter(Path.of(propertiesFile.toURI())), null);
 
-        Cache.i().rconDetails.put(getRconUuid(), new RconData(getIp(), getPort() + 1, rconpw));
+        Cache.i().rconDetails.put(getStreamlineServer().getRconUuid(), new RconData(getStreamlineServer().getIp(), getStreamlineServer().getPort() + 1, rconpw));
 
         //Template From Resources
-        if (getRuntime().equals(ServerRuntime.SERVER)) {
+        if (getStreamlineServer().getRuntime().equals(ServerRuntime.SERVER)) {
 
             File paperYml = new File(file.getAbsolutePath() + "/paper.yml");
             File paperGlobalYml = new File(file.getAbsolutePath() + "/paper/config/paper-global.yml");
@@ -189,7 +184,7 @@ public class RunningServer extends StreamlineServer {
 
         if (velocityFile.exists()) {
             String content = new String(Files.readAllBytes(velocityFile.toPath()));
-            content = content.replace("%port", getPort() + "");
+            content = content.replace("%port", getStreamlineServer().getPort() + "");
             Files.write(velocityFile.toPath(), content.getBytes());
         }
 
@@ -201,16 +196,16 @@ public class RunningServer extends StreamlineServer {
         }
 
         Files.createFile(f.toPath());
-        FileUtils.writeStringToFile(f, Cache.i().getApiKey() + ",_," + Cache.i().getGson().toJson(new StaticServerDataPacket(getName(), getPort(), getIp(), getGroup(), getUuid(), getStopTime())), Charset.defaultCharset());
+        FileUtils.writeStringToFile(f, Cache.i().getApiKey() + ",_," + Cache.i().getGson().toJson(new StaticServerDataPacket(getStreamlineServer().getName(), getStreamlineServer().getPort(), getStreamlineServer().getIp(), getStreamlineServer().getGroup(), getUuid(), -1)), Charset.defaultCharset());
 
         if (!new File(file.getPath() + "/server.jar").exists()) {
 
             StreamlineCloud.log("sc.server.jarNotFound", new ReplacePaket[]{
-                    new ReplacePaket("%0", getName()),
-                    new ReplacePaket("%1", getGroup()),
+                    new ReplacePaket("%0", getStreamlineServer().getName()),
+                    new ReplacePaket("%1", getStreamlineServer().getGroup()),
             });
 
-            Cache.i().getDataCache().add("blacklistGroup:" + getGroup());
+            Cache.i().getDataCache().add("blacklistGroup:" + getStreamlineServer().getGroup());
 
             kill();
             return;
@@ -250,7 +245,7 @@ public class RunningServer extends StreamlineServer {
                         if (!commandQueue.isEmpty()) {
                             String command = commandQueue.remove(0);
                             OutgoingServerMessageEvent outgoingEvent = eventManager.callEvent(
-                                    new OutgoingServerMessageEvent(getName(), getUuid(), getGroup(), getServerState(), isStaticServer(), getPort(), command)
+                                    new OutgoingServerMessageEvent(getStreamlineServer().getName(), getUuid(), getStreamlineServer().getGroup(), getStreamlineServer().getServerState(), isStaticServer(), getStreamlineServer().getPort(), command)
                             );
                             if (!outgoingEvent.isCancelled()) {
                                 executeCommand(command, process.getOutputStream());
@@ -260,7 +255,7 @@ public class RunningServer extends StreamlineServer {
 
                     String line;
                     try {
-                        while (!getServerState().equals(ServerState.STOPPING)) {
+                        while (!getStreamlineServer().getServerState().equals(ServerState.STOPPING)) {
                             if (!getProcess().isAlive()) {
                                 delete();
                                 return;
@@ -270,10 +265,10 @@ public class RunningServer extends StreamlineServer {
                                 addLog(line);
                                 if (output) {
                                     IncommingServerMessageEvent incomingEvent = eventManager.callEvent(
-                                            new IncommingServerMessageEvent(getName(), getUuid(), getGroup(), getServerState(), isStaticServer(), getPort(), line)
+                                            new IncommingServerMessageEvent(getStreamlineServer().getName(), getUuid(), getStreamlineServer().getGroup(), getStreamlineServer().getServerState(), isStaticServer(), getStreamlineServer().getPort(), line)
                                     );
                                     if (!incomingEvent.isCancelled()) {
-                                        StreamlineCloud.log(getName() + " " + line);
+                                        StreamlineCloud.log(getStreamlineServer().getName() + " " + line);
                                     }
                                 }
                             }
@@ -285,7 +280,7 @@ public class RunningServer extends StreamlineServer {
                     process.waitFor();
 
                 } catch (Exception e) {
-                    if (!getServerState().equals(ServerState.STOPPING)) NodeLogger.printError("Failed to start server", e);
+                    if (!getStreamlineServer().getServerState().equals(ServerState.STOPPING)) NodeLogger.printError("Failed to start server", e);
                 } finally {
                     task();
                 }
@@ -305,8 +300,8 @@ public class RunningServer extends StreamlineServer {
         String pluginFileName = "streamlinecloud-mc";
         try {
             File file;
-            if (isStaticServer()) file = new File(Cache.i().homeFile + "/static/" + getName() + "/plugins");
-            else file = new File(Cache.i().homeFile + "/temp/" + getName() + "-" + getUuid() + "/plugins");
+            if (isStaticServer()) file = new File(Cache.i().homeFile + "/static/" + getStreamlineServer().getName() + "/plugins");
+            else file = new File(Cache.i().homeFile + "/temp/" + getStreamlineServer().getName() + "-" + getUuid() + "/plugins");
             if (new File(file + "/streamlinecloud-mc.jar").exists()) return true;
             file.mkdirs();
             Files.copy(Objects.requireNonNull(Utils.getResourceFile(pluginFileName, "")).toPath(), Path.of(file + "/streamlinecloud-mc.jar"));
@@ -320,12 +315,16 @@ public class RunningServer extends StreamlineServer {
         return true;
     }
 
+    public StreamlineServer getStreamlineServer() {
+        return RunningServerManager.getInstance().getStreamlineServerByUuid(uuid);
+    }
+
     public void setOnline() {
 
         String lb = null;
 
         for (LoadBalancer loadBalancer : Cache.i().getConfig().getNetwork().getLoadBalancers()) {
-            if (loadBalancer.getGroup().equals(getGroup())) {
+            if (loadBalancer.getGroup().equals(getStreamlineServer().getGroup())) {
                 loadBalancer.registerServer(this);
                 lb = loadBalancer.getName();
             }
@@ -335,14 +334,14 @@ public class RunningServer extends StreamlineServer {
             RunningServer oldServer = RunningServerManager.getInstance().getRestartingServers().get(this);
             //Cache.i().getServerSocket().sendTo(oldServer, new SocketMessage(SocketMessage.SocketMessageType.MOVE_SERVER, getUuid()));
 
-            StreamlineCloud.log(getName() + " restarted");
+            StreamlineCloud.log(getStreamlineServer().getName() + " restarted");
             return;
         }
 
         SoftwareManager.getInstance().copyCache(getGroupDirect().getSoftwareName(), this);
 
-        if (lb == null) StreamlineCloud.log("sc.server.online", new ReplacePaket[]{new ReplacePaket("%1", getName())});
-        else StreamlineCloud.log("sc.server.online.withLB", new ReplacePaket[]{new ReplacePaket("%1", getName()), new ReplacePaket("%2", lb)});
+        if (lb == null) StreamlineCloud.log("sc.server.online", new ReplacePaket[]{new ReplacePaket("%1", getStreamlineServer().getName())});
+        else StreamlineCloud.log("sc.server.online.withLB", new ReplacePaket[]{new ReplacePaket("%1", getStreamlineServer().getName()), new ReplacePaket("%2", lb)});
     }
 
     private int getFreePort()   {
@@ -368,7 +367,7 @@ public class RunningServer extends StreamlineServer {
 
         Runnable aufgabe = () -> {
 
-            if (!Utils.isProcessRunning(getProcess()) && !getServerState().equals(ServerState.ONLINE)) {
+            if (!Utils.isProcessRunning(getProcess()) && !getStreamlineServer().getServerState().equals(ServerState.ONLINE)) {
                 kill();
                 scheduler.shutdown();
             }
@@ -378,24 +377,18 @@ public class RunningServer extends StreamlineServer {
 
     private void delete() {
 
-        //Cache.i().serverSocket.sendUpdate(this);
-
-
-        ServerDeleteEvent serverDeleteEvent = eventManager.callEvent(new ServerDeleteEvent(getName(), getUuid()));
-
-        if (serverDeleteEvent.isCancelled()) {
-            return;
-        }
+        //TODO: Cache.i().serverSocket.sendUpdate(this);
 
         for (LoadBalancer loadBalancer : Cache.i().getConfig().getNetwork().getLoadBalancers()) {
             loadBalancer.getServers().stream().filter(server -> server.getUuid().equals(getUuid())).findFirst().ifPresent(server -> loadBalancer.getServers().remove(server));
         }
 
         RunningServerManager.getInstance().getRunningServers().remove(this);
-        StreamlineCloud.log("sc.server.deleted", new ReplacePaket[]{new ReplacePaket("%1", getName())});
+        StreamlineCloud.log("sc.server.deleted", new ReplacePaket[]{new ReplacePaket("%1", getStreamlineServer().getName())});
     }
 
     public void restart() {
+        /*
         if (isStaticServer()) {
             StreamlineCloud.log("The restart feature is not compatible with static servers.");
             return;
@@ -405,23 +398,18 @@ public class RunningServer extends StreamlineServer {
         setRestarting(true);
 
         RunningServerManager serverManager = RunningServerManager.getInstance();
-        RunningServer newServer = new RunningServer(getName(), getRuntime(), "Server restart feature");
-        newServer.setGroup(getGroup());
+        RunningServer newServer = new RunningServer(getStreamlineServer().getName(), getStreamlineServer().getRuntime(), "Server restart feature");
+        newServer.setGroup(getStreamlineServer().getGroup());
         serverManager.restartingServers.put(newServer, this);
         serverManager.getServersWaitingForStart().add(newServer);
 
-        StreamlineCloud.log("Restarting " + getName());
+        StreamlineCloud.log("Restarting " + getStreamlineServer().getName());
+         */
     }
 
     public void kill() {
 
-        setServerState(ServerState.STOPPING);
-
-        ServerStopEvent serverStopEvent = eventManager.callEvent(new ServerStopEvent(getName(), getUuid(), getGroup(), getServerState(), isStaticServer(), getPort()));
-
-        if (serverStopEvent.isCancelled()) {
-            return;
-        }
+        getStreamlineServer().setServerState(ServerState.STOPPING);
 
         if (thread != null) thread.interrupt();
 
@@ -442,9 +430,9 @@ public class RunningServer extends StreamlineServer {
             StreamlineCloud.log(log);
         }
         setOutput(true);
-        CloudMain.getInstance().getTerminal().getRunner().setScreenIndicator(getName());
-        Cache.i().setCurrentScreenServerName(getName());
-        StreamlineCloud.log("sc.server.screen.enabled", new ReplacePaket[]{new ReplacePaket("%1", getName())});
+        CloudMain.getInstance().getTerminal().getRunner().setScreenIndicator(getStreamlineServer().getName());
+        Cache.i().setCurrentScreenServerName(getStreamlineServer().getName());
+        StreamlineCloud.log("sc.server.screen.enabled", new ReplacePaket[]{new ReplacePaket("%1", getStreamlineServer().getName())});
     }
 
     public void send(SocketMessage message) {
@@ -456,11 +444,11 @@ public class RunningServer extends StreamlineServer {
         setOutput(false);
         CloudMain.getInstance().getTerminal().getRunner().setScreenIndicator("");
         Cache.i().setCurrentScreenServerName(null);
-        StreamlineCloud.log("sc.server.screen.disabled", new ReplacePaket[]{new ReplacePaket("%1", getName())});
+        StreamlineCloud.log("sc.server.screen.disabled", new ReplacePaket[]{new ReplacePaket("%1", getStreamlineServer().getName())});
     }
 
     public StreamlineGroup getGroupDirect() {
-        return StreamlineCloud.getGroupManager().getGroup(getGroup());
+        return StreamlineCloud.getGroupManager().getGroup(getStreamlineServer().getGroup());
     }
 
     private void executeCommand(String command, OutputStream outputStream) {

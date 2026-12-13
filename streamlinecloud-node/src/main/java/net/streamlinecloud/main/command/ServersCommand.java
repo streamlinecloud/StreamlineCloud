@@ -32,7 +32,7 @@ public class ServersCommand extends StreamlineCommand {
                             logger.info("Servers Running on this node:");
 
                             for (RunningServer server : RunningServerManager.getInstance().getRunningServers()) {
-                                logger.info("- " + server.getName());
+                                logger.info("- " + server.getStreamlineServer().getName());
                             }
 
                             logger.info("Servers Running on the current cluster:");
@@ -53,6 +53,8 @@ public class ServersCommand extends StreamlineCommand {
     }
 
     public void execute(String[] args) {
+
+        /*
 
         if (args.length == 1) {  
             sendHelp();
@@ -171,6 +173,8 @@ public class ServersCommand extends StreamlineCommand {
             StreamlineCloud.log("- servers <name> kill");
             StreamlineCloud.log("- servers <name> restart");
         }
+
+         */
     }
 
 

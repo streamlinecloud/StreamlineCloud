@@ -74,6 +74,7 @@ class StreamlineApiClient(
 
     private suspend fun connectSocket() {
         groupManager.init()
+        serverManager.init()
 
         socketClient.connect(key)
         socketClient.inject(groupManager)

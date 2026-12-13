@@ -16,7 +16,7 @@ public class ScreenCommandCompleter implements Completer {
 
         if (words.size() == 2) {
             RunningServerManager.getInstance().getRunningServers().forEach(server -> {
-                list.add(new Candidate(server.getName()));
+                list.add(new Candidate(server.getStreamlineServer().getName()));
             });
         }
     }

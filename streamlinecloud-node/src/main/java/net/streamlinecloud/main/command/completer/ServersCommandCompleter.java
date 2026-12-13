@@ -20,7 +20,7 @@ public class ServersCommandCompleter implements Completer {
                 list.add(new Candidate("start"));
 
                 RunningServerManager.getInstance().getRunningServers().forEach(server -> {
-                    list.add(new Candidate(server.getName()));
+                    list.add(new Candidate(server.getStreamlineServer().getName()));
                 });
                 break;
             case 3:

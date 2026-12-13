@@ -37,7 +37,7 @@ public class LoadBalancer {
 
     private Optional<RunningServer> nextServer() {
         return servers.stream()
-                .min(Comparator.comparingInt(ps -> ps.getOnlinePlayers().size()));
+                .min(Comparator.comparingInt(ps -> ps.getStreamlineServer().getOnlinePlayers().size()));
     }
 
     public void start() throws IOException {
@@ -99,11 +99,9 @@ public class LoadBalancer {
                     return;
                 }
 
-                ExtensionManager.eventManager.callEvent(new PlayerChoseProxyEvent(target));
-
                 SocketChannel backendChannel = SocketChannel.open();
                 backendChannel.configureBlocking(false);
-                backendChannel.connect(new InetSocketAddress(target.getAddress(), target.getPort()));
+                backendChannel.connect(new InetSocketAddress(target.getAddress(), target.getStreamlineServer().getPort()));
 
                 ConnectionPair pair = new ConnectionPair(clientChannel, backendChannel);
 

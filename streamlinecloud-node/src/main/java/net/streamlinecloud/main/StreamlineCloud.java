@@ -127,10 +127,10 @@ public class StreamlineCloud {
             Cache.i().setStreamlineState(StreamlineState.STOPPING);
 
             for (RunningServer server : servers) {
-                if (server.getRuntime().equals(ServerRuntime.PROXY)) {
+                if (server.getStreamlineServer().getRuntime().equals(ServerRuntime.PROXY)) {
                     server.stop();
                 } else {
-                    if (server.getServerState().equals(ServerState.STARTING)) server.kill();
+                    if (server.getStreamlineServer().getServerState().equals(ServerState.STARTING)) server.kill();
                     else server.stop();
                 }
             }

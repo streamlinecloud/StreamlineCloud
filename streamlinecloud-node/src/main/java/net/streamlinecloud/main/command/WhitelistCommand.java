@@ -106,7 +106,7 @@ public class WhitelistCommand extends CloudCommand {
 
     public void update() {
         RunningServerManager.getInstance().getRunningServers().forEach(server -> {
-            if (!server.getRuntime().equals(ServerRuntime.PROXY)) return;
+            if (!server.getStreamlineServer().getRuntime().equals(ServerRuntime.PROXY)) return;
             server.send(new SocketMessage(SocketMessage.SocketMessageType.WHITELIST_UPDATE, new Gson().toJson(Cache.i().getConfig().getWhitelist())));
         });
     }

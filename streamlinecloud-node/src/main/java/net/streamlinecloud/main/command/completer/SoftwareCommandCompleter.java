@@ -32,7 +32,7 @@ public class SoftwareCommandCompleter implements Completer {
                     case "server":
 
                         RunningServerManager.getInstance().getRunningServers().forEach(server -> {
-                            list.add(new Candidate(server.getName()));
+                            list.add(new Candidate(server.getStreamlineServer().getName()));
                         });
 
                         break;

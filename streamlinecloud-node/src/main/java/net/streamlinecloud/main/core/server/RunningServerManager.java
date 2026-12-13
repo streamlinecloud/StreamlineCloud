@@ -2,7 +2,9 @@ package net.streamlinecloud.main.core.server;
 
 import lombok.Getter;
 import net.streamlinecloud.api.server.StreamlineServer;
+import net.streamlinecloud.api.server.impl.StreamlineServerImpl;
 import net.streamlinecloud.api.util.StreamlineState;
+import net.streamlinecloud.main.CloudMain;
 import net.streamlinecloud.main.StreamlineCloud;
 import net.streamlinecloud.main.core.group.CloudGroup;
 import net.streamlinecloud.main.utils.Cache;
@@ -52,8 +54,8 @@ public class RunningServerManager {
 
                 for (RunningServer server : new ArrayList<>(getRunningServers())) {
 
-                    if (server.getStopTime() == -1) continue;
-                    if (System.currentTimeMillis() >= server.getStopTime() && !server.isRestarting()) server.restart();
+                    if (server.getStreamlineServer().getStopTime() == -1) continue;
+                    if (System.currentTimeMillis() >= server.getStreamlineServer().getStopTime() && !server.isRestarting()) server.restart();
 
                 }
 
@@ -65,24 +67,43 @@ public class RunningServerManager {
         scheduler.scheduleAtFixedRate(runnable, 0, 3, TimeUnit.SECONDS);
     }
 
+    public StreamlineServer getStreamlineServerByUuid(String uuid) throws NullPointerException {
+        return StreamlineCloud.getServerManager().getServerByUuid(uuid);
+    }
+
 
     public void startNextServer() {
         if (!getServersWaitingForStart().isEmpty()) {
             RunningServer server = getServersWaitingForStart().getFirst();
 
             for (String s : Cache.i().getDataCache()) {
-                if (s.startsWith("blacklistGroup:") && s.endsWith(server.getGroup())) return;
+                if (s.startsWith("blacklistGroup:") && s.endsWith(server.getStreamlineServer().getGroup())) return;
             }
 
             try {
                 server.start(new File(server.getGroupDirect().getJavaExec().equals("%default") ? Cache.i().getConfig().getDefaultJavaPath() : server.getGroupDirect().getJavaExec()));
             } catch (Exception e) {
-                StreamlineCloud.log("Failed to start " + server.getName() + " - " + e.getMessage() + " - started by " + server.getStartedBy());
+                StreamlineCloud.log("Failed to start " + server.getStreamlineServer().getName() + " - " + e.getMessage() + " - started by " + server.getStartedBy());
                 getServersWaitingForStart().remove(server);
                 server.kill();
             }
             getServersWaitingForStart().remove(server);
         }
+    }
+
+    /**
+     * Register a StreamlineServer that should start on this node
+     * @param server The server that should start
+     */
+    public void register(StreamlineServer server) {
+        if (!server.getNodeUuid().equals(CloudMain.getInstance().getApiClient().getNode().getUuid())) {
+            StreamlineCloud.getLogger().debug("Received server start call but this node is not responsible!");
+            return;
+        }
+
+        RunningServer runningServer = new RunningServer(server.getUuid());
+        serversWaitingForStart.add(runningServer);
+
     }
 
     /**
@@ -92,7 +113,7 @@ public class RunningServerManager {
     public RunningServer getServerByUuid(String uuid) {
 
         for (RunningServer ser : getRunningServers()) {
-            if (ser.getUuid().equals(uuid) || (ser.getName() + "-" + ser.getUuid()).equals(uuid)) {
+            if (ser.getUuid().equals(uuid) || (ser.getStreamlineServer().getName() + "-" + ser.getUuid()).equals(uuid)) {
                 return ser;
             }
         }

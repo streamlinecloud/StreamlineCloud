@@ -71,6 +71,7 @@ public class CloudMain {
         new LangManager();
         new CommandCompleterManager();
 
+
         instance = this;
         terminal = new CloudTerminal();
 
@@ -128,6 +129,7 @@ public class CloudMain {
                 StreamlineCloud.getLogger(),
                 serverToStart -> {
                     StreamlineCloud.getLogger().debug("Received server start call: " + serverToStart.getName());
+                    RunningServerManager.getInstance().register(serverToStart);
                     return Unit.INSTANCE;
                 },
                 error -> {

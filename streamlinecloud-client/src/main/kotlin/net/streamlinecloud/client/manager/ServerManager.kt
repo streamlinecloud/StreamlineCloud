@@ -2,6 +2,7 @@ package net.streamlinecloud.client.manager
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import io.ktor.client.statement.bodyAsText
 import net.streamlinecloud.api.group.StreamlineGroup
 import net.streamlinecloud.api.server.ServerState
 import net.streamlinecloud.api.server.StreamlineServer
@@ -17,6 +18,15 @@ class ServerManager(
 
     override val topic: String = "/topic/servers"
     private val servers: MutableList<StreamlineServer> = mutableListOf()
+
+    /*
+     * Fetch existing servers
+     */
+    suspend fun init() {
+        val serverListType = object : TypeToken<List<StreamlineServer>>() {}.type
+        val servers: List<StreamlineServer> = Gson().fromJson(apiClient.httpClient.get("/servers").bodyAsText(), serverListType)
+        this.servers.addAll(servers)
+    }
 
     override fun receive(response: SocketResponse) {
         if (!response.sender.endsWith("ServerService")) return
@@ -47,6 +57,13 @@ class ServerManager(
      */
     fun getServers(): List<StreamlineServer> {
         return servers.toList()
+    }
+
+    /*
+     * Get a [StreamlineServer] by its uuid
+     */
+    fun getServerByUuid(uuid: String): StreamlineServer? {
+        return servers.firstOrNull { server -> server.uuid == uuid }
     }
 
 }
