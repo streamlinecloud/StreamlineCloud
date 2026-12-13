@@ -80,8 +80,12 @@ public class RunningServer {
         }
 
         setStaticServer(getGroupDirect().isStaticGroup());
-        getStreamlineServer().setServerState(ServerState.STARTING);
-        //TODO: setPort(getFreePort());
+
+        StreamlineServer streamlineServer = getStreamlineServer();
+        streamlineServer.setServerState(ServerState.STARTING);
+        streamlineServer.setPort(getFreePort());
+
+        StreamlineCloud.getServerManager().update(streamlineServer);
 
         if (!isStaticServer()) {
 
@@ -105,15 +109,6 @@ public class RunningServer {
 
         File file;
         StreamlineGroup group = getGroupDirect();
-        ServerStartEvent serverStartEvent = eventManager.callEvent(new ServerStartEvent(
-                getStreamlineServer().getName(),
-                getUuid(),
-                getStreamlineServer().getGroup(),
-                getStreamlineServer().getServerState(),
-                isStaticServer(),
-                getStreamlineServer().getPort()));
-
-        if (serverStartEvent.isCancelled()) return;
 
         file = isStaticServer() ? new File(Cache.i().homeFile + "/static/" + getStreamlineServer().getName()) : new File(Cache.i().homeFile + "/temp/" + getStreamlineServer().getName() + "-" + getUuid());
         Utils.runMkdir(file.mkdirs());
