@@ -187,7 +187,6 @@ public class RunningServer {
         }
 
         File f = new File(file.getPath() + "/.apikey");
-        System.out.println(f.getAbsolutePath());
 
         if (f.exists()) {
             FileUtils.forceDelete(f);
