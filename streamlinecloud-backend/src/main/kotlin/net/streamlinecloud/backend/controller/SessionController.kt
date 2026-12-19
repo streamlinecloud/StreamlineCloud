@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import net.streamlinecloud.api.node.StreamlineNode
+import net.streamlinecloud.api.session.ActiveBackendSession
 import net.streamlinecloud.backend.entity.Credential
 import net.streamlinecloud.backend.repository.NodeRepository
 import net.streamlinecloud.backend.service.ActiveSessionService
@@ -48,7 +49,7 @@ class SessionController(
 
     }
 
-    @Operation(summary = "Provides information about the current session")
+    @Operation(summary = "Provides information about the node related to the current session")
     @GetMapping("/info")
     fun info(authentication: Authentication): ResponseEntity<StreamlineNode>? {
         val node: StreamlineNode = authentication.principal as StreamlineNode
@@ -57,6 +58,14 @@ class SessionController(
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
 
         return ResponseEntity.status(HttpStatus.OK).body(node);
+    }
+
+    @Operation(summary = "Provides information related to the current session")
+    @GetMapping("/active-session-info")
+    fun activeSessionInfo(authentication: Authentication): ResponseEntity<ActiveBackendSession>? {
+        val node: StreamlineNode = authentication.principal as StreamlineNode
+
+        return ResponseEntity.status(HttpStatus.OK).body(sessionService.getSession(node.uuid));
     }
 
     @PutMapping("/templates")
