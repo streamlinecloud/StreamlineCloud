@@ -1,44 +1,40 @@
 package net.streamlinecloud.main.command;
 
-import net.streamlinecloud.main.StreamlineCloud;
 import net.streamlinecloud.main.core.server.RunningServer;
 import net.streamlinecloud.main.core.server.RunningServerManager;
-import net.streamlinecloud.main.terminal.api.CloudCommand;
+import net.streamlinecloud.main.terminal.command.StreamlineCommand;
+import net.streamlinecloud.main.terminal.command.StreamlineCommandTree;
+import net.streamlinecloud.main.terminal.command.StreamlineSubcommand;
 import net.streamlinecloud.main.utils.Cache;
 
-public class ScreenCommand extends CloudCommand {
+public class ScreenCommand extends StreamlineCommand {
 
     public ScreenCommand() {
-        setName("screen");
-        setAliases(new String[]{});
-        setDescription("Switch wo specific screens");
-    }
+        super(
+                "screen", "Open the console of a server running on this node",
+                new StreamlineCommandTree()
+                        .add(
+                                new StreamlineSubcommand("open %name", (vars, logger) -> {
+                                    RunningServer server = RunningServerManager.getInstance().getServerByFullName(vars.get("name").toString());
 
-    @Override
-    public void execute(String[] args) {
-        /*
+                                    logger.info("Opening screen of " + server.getStreamlineServer().getName());
 
-        if (args.length != 2) {
-            StreamlineCloud.log("Please specify a server name");
-            return;
-        }
-
-        RunningServer server = RunningServerManager.getInstance().getServerByName(args[1]);
-
-        if (server == null) {
-            StreamlineCloud.log("Server " + args[1] + " not found");
-            return;
-        }
-
-        if (server.isOutput()) {
-            server.disableScreen();
-        } else {
-            if (Cache.i().getCurrentScreenServerName() != null)
-                RunningServerManager.getInstance().getServerByName(Cache.i().getCurrentScreenServerName()).disableScreen();
-            server.enableScreen();
-        }
-
-         */
+                                    if (server.isOutput()) {
+                                        server.disableScreen();
+                                    } else {
+                                        if (Cache.i().getCurrentScreenServerName() != null)
+                                            RunningServerManager.getInstance().getServerByFullName(Cache.i().getCurrentScreenServerName()).disableScreen();
+                                        server.enableScreen();
+                                    }
+                                })
+                        ).addCompleter("open %name", () ->
+                                RunningServerManager.getInstance().getRunningServers().stream().map(server -> server.getStreamlineServer().getName()).toList()
+                        ).add(new StreamlineSubcommand("close", ((variables, logger) -> {
+                            RunningServerManager.getInstance().getServerByFullName(Cache.i().getCurrentScreenServerName()).disableScreen();
+                        })))
+        );
+        addCompleter();
+        setDefaultSubCommand("help");
     }
 
 }

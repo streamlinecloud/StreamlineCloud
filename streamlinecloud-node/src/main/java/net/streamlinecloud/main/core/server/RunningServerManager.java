@@ -114,6 +114,13 @@ public class RunningServerManager {
     }
 
     /**
+     * @param fullName The full name of the server (name + "-" + uuid)
+     */
+    public RunningServer getServerByFullName(String fullName) {
+        return getRunningServers().stream().filter(server -> server.getStreamlineServer().getName().equals(fullName)).toList().getFirst();
+    }
+
+    /**
      * @param uuid The uuid of the wanted server
      * @return Returns the unique server with the same uuid
      */

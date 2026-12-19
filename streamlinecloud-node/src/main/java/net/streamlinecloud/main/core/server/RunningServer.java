@@ -16,6 +16,7 @@ import net.streamlinecloud.api.server.StreamlineServer;
 import net.streamlinecloud.api.server.StreamlineServerSerializer;
 import net.streamlinecloud.api.socket.SocketMessage;
 import net.streamlinecloud.api.terminal.ReplacePaket;
+import net.streamlinecloud.client.manager.ServerManager;
 import net.streamlinecloud.main.CloudMain;
 import net.streamlinecloud.main.StreamlineCloud;
 import net.streamlinecloud.main.backend.LoadBalancer;
@@ -66,6 +67,8 @@ public class RunningServer {
             setStopTime(System.currentTimeMillis() + getGroupDirect().getAutoRestartMinutes() * 60 * 1000L);
 
          */
+
+        RunningServerManager.getInstance().getRunningServers().add(this);
 
         if (getGroupDirect().getSoftwareName() == null) {
             StreamlineCloud.log("The group " + getStreamlineServer().getGroup() + " does not have a software defined.");

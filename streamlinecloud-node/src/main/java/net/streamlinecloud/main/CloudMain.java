@@ -163,6 +163,7 @@ public class CloudMain {
         commandMap.add(new ServersCommand());
         commandMap.add(new SoftwareCommand());
         commandMap.add(new LoadBalancerCommand());
+        commandMap.add(new ScreenCommand());
 
         registerCommand(new HelpCommand());
         registerCommand(new TemplatesCommand());
@@ -172,7 +173,6 @@ public class CloudMain {
         registerCommand(new MultiRootCommand());
         registerCommand(new DownloadCommand());
         registerCommand(new WhitelistCommand());
-        registerCommand(new ScreenCommand());
         registerCommand(new SendToScreenCommand());
         registerCommand(new ExitCommand());
 
