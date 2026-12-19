@@ -10,6 +10,7 @@ import net.streamlinecloud.backend.socket.ServerSocket
 import org.springframework.stereotype.Service
 import java.util.UUID
 import kotlin.jvm.optionals.getOrNull
+import kotlin.streams.toList
 
 @Service
 class ServerService(
@@ -54,6 +55,15 @@ class ServerService(
         return server
     }
 
+    /**
+     * Delets a new server or updates an existing one
+     */
+    fun delete(server: StreamlineServer): StreamlineServer {
+        runningServers.removeIf { it.nodeUuid.equals(server.nodeUuid) }
+        serverSocket.sendToAll(SocketResponse(server, this.javaClass.name, SocketResponseType.DELETE))
+        return server
+    }
+
     fun getServersByGroup(group: StreamlineGroup): List<StreamlineServer> =
         runningServers.stream().filter{ streamlineServer -> streamlineServer.group.equals(group.name) }.toList()
 
@@ -73,5 +83,9 @@ class ServerService(
             serverSocket.sendToAll(SocketResponse(server, this.javaClass.name, SocketResponseType.UPDATE))
         }
     }
+
+    fun getServerByFullName(name: String): StreamlineServer? =
+        runningServers.stream().filter { server -> server.name.equals(name) }.toList().firstOrNull()
+
 
 }

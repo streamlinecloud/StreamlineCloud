@@ -78,4 +78,14 @@ class SessionController(
         return ResponseEntity.ok().build();
     }
 
+    @PutMapping("/servers")
+    fun servers(
+        authentication: Authentication,
+        @RequestBody servers: List<String>
+    ): ResponseEntity<Void> {
+        val node: StreamlineNode = authentication.principal as StreamlineNode
+        sessionService.setServers(node.uuid, servers)
+        return ResponseEntity.ok().build();
+    }
+
 }

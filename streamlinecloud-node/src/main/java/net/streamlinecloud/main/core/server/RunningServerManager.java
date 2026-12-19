@@ -1,5 +1,7 @@
 package net.streamlinecloud.main.core.server;
 
+import com.google.gson.Gson;
+import kotlin.Unit;
 import lombok.Getter;
 import net.streamlinecloud.api.server.ServerState;
 import net.streamlinecloud.api.server.StreamlineServer;
@@ -60,12 +62,19 @@ public class RunningServerManager {
 
                 }
 
+                updateNodeServerList();
+
             } catch (Exception e) {
                 e.printStackTrace();
             }
+
         };
 
         scheduler.scheduleAtFixedRate(runnable, 0, 3, TimeUnit.SECONDS);
+    }
+
+    public void updateNodeServerList() {
+        StreamlineCloud.getHttpClient().runBlockingPut("/session/servers", new Gson().toJson(runningServers.stream().map(server -> server.getStreamlineServer().getName()).toList()));
     }
 
     public StreamlineServer getStreamlineServerByUuid(String uuid) throws NullPointerException {

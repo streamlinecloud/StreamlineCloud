@@ -104,8 +104,6 @@ public class CloudMain {
             return;
         }*/
 
-        new RunningServerManager();
-
         if (new File(cache.homeFile + "/temp").exists()) FileUtils.forceDelete(new File(cache.homeFile + "/temp"));
 
         Cache.i().getPluginManager().loadExtensions();
@@ -143,6 +141,8 @@ public class CloudMain {
         while (!apiClient.getConnected()) Thread.sleep(200);;
         StreamlineCloud.injectClient(apiClient);
         StreamlineCloud.getGroupTemplatesManager().update();
+
+        new RunningServerManager();
 
         String playerSpreading = Cache.i().getConfig().getFallback().getFallbackPlayerSpreading();
         if (!(playerSpreading.equals("SPLIT") || playerSpreading.equals("BUNDLE") || playerSpreading.equals("RANDOM"))) {

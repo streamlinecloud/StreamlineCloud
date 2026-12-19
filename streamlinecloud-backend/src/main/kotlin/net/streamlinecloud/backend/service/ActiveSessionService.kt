@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service
 class ActiveSessionService {
 
     val activeSessions = ArrayList<ActiveBackendSession>()
+    val deadSessions = arrayListOf<ActiveBackendSession>()
     val logger: Logger = LoggerFactory.getLogger(ActiveSessionService::class.java)
 
     /*
@@ -32,6 +33,10 @@ class ActiveSessionService {
 
     fun setTemplates(key: String, template: List<String>) {
         getSession(key)?.templates = template;
+    }
+
+    fun setServers(key: String, servers: List<String>) {
+        getSession(key)?.onlineServers = servers;
     }
 
     /**
@@ -58,9 +63,15 @@ class ActiveSessionService {
             currentTime - session.lastHeartbeat > 10_000
         }
         deadSessions.forEach { session ->
-            activeSessions.remove(session)
+            killSession(session.socketSessionId)
             logger.debug("Removed dead session: ${session.socketSessionId} with last heartbeat: ${session.lastHeartbeat}")
         }
+    }
+
+    fun killSession(sessionId: String) {
+        val session = activeSessions.find { session -> session.socketSessionId == sessionId }
+        session?.let { deadSessions.add(it) }
+        activeSessions.remove(session)
     }
 
 }

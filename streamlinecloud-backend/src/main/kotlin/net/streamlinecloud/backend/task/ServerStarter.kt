@@ -16,7 +16,7 @@ class ServerStarter(
     private val groupService: GroupService
 ) {
 
-    @Scheduled(fixedRate = 20_000)
+    @Scheduled(fixedRate = 10_000)
     fun task() {
         startMissingServers()
     }
