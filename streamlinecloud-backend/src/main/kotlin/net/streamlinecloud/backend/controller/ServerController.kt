@@ -23,7 +23,7 @@ class ServerController(
 
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
-    fun getAll() = serverService.runningServers
+    fun getAll() = serverService.repo.runningServers
 
     @PutMapping
     @ResponseStatus(HttpStatus.CREATED)

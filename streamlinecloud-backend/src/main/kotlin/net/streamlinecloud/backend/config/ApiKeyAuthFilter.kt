@@ -46,7 +46,8 @@ class ApiKeyAuthFilter(
 
         val token = authHeader.removePrefix("Bearer ").trim()
 
-        val uuid: String? = nodeService.getUuidByKey(token)
+        //TODO:
+        val uuid: String? = "nodeService.getUuidByKey(token)"
         if (uuid == null) {
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED)
             return

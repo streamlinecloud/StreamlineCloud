@@ -1,9 +1,13 @@
 package net.streamlinecloud.backend.config
 
 import net.streamlinecloud.api.node.StreamlineNode
+import net.streamlinecloud.api.server.StreamlineServer
 import net.streamlinecloud.api.session.ActiveBackendSession
+import net.streamlinecloud.backend.repository.RunningServerRepository
 import net.streamlinecloud.backend.service.ActiveSessionService
+import net.streamlinecloud.backend.service.CredentialService
 import net.streamlinecloud.backend.service.NodeService
+import net.streamlinecloud.backend.service.ServerService
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.messaging.Message
@@ -30,7 +34,9 @@ import java.util.UUID
 @EnableWebSocketMessageBroker
 class WebSocketConfig(
     val nodeService: NodeService,
-    val sessionService: ActiveSessionService
+    val serverRepository: RunningServerRepository,
+    val sessionService: ActiveSessionService,
+    val credentialService: CredentialService
 ) : WebSocketMessageBrokerConfigurer {
 
     @Bean
@@ -69,21 +75,56 @@ class WebSocketConfig(
 
                         val token = authHeader.removePrefix("Bearer ").trim()
 
-                        val uuid: String = nodeService.getUuidByKey(token)
-                            ?: throw MessageDeliveryException("Invalid API key")
+                        if (!credentialService.isKeyValid(token))
+                            throw MessageDeliveryException("Invalid API key")
 
-                        val node: StreamlineNode = nodeService.getByUuid(uuid)
-                            ?: throw MessageDeliveryException("Key valid, no node found")
+                        if (token.startsWith("node_") || token.startsWith("user_")) {
+                            val nodeUuid: String = credentialService.findPermanentByKey(token)?.identifier!!
 
-                        if (sessionService.getSession(node.uuid) != null) {
-                            throw MessageDeliveryException("This node is already connected")
+                            val node: StreamlineNode = nodeService.getByUuid(nodeUuid)
+                                ?: throw MessageDeliveryException("Key valid, no node found")
+
+                            if (sessionService.getSession(node.uuid) != null) {
+                                throw MessageDeliveryException("This node is already connected")
+                            }
+
+                            sessionService.activeSessions.add(ActiveBackendSession(
+                                ActiveBackendSession.SessionType.NODE,
+                                accessor.sessionId.toString(),
+                                node.uuid)
+                            )
+
+                            accessor.user = UsernamePasswordAuthenticationToken(
+                                node, null,
+                                listOf(SimpleGrantedAuthority("ROLE_API_USER"))
+                            )
+
+                        } else if (token.startsWith("server_")) {
+                            val serverUuid: String = credentialService.findTemporaryByKey(token)?.identifier!!
+
+                            val server: StreamlineServer =
+                                serverRepository.runningServers.firstOrNull() { server -> server.uuid == serverUuid }
+                                    ?: throw MessageDeliveryException("Server not found")
+
+                            val session: ActiveBackendSession = ActiveBackendSession(
+                                ActiveBackendSession.SessionType.SERVER,
+                                accessor.sessionId.toString(),
+                                server.uuid)
+
+                            session.associatedServerUuid = server.uuid
+
+                            sessionService.activeSessions.add(session)
+
+                            accessor.user = UsernamePasswordAuthenticationToken(
+                                server, null,
+                                listOf(SimpleGrantedAuthority("ROLE_API_USER"))
+                            )
+
+
+                        } else {
+                            throw MessageDeliveryException("Invalid API token")
+
                         }
-
-                        sessionService.activeSessions.add(ActiveBackendSession( accessor.sessionId.toString(), node.uuid))
-                        accessor.user = UsernamePasswordAuthenticationToken(
-                            node, null,
-                            listOf(SimpleGrantedAuthority("ROLE_API_USER"))
-                        )
 
                     }
 

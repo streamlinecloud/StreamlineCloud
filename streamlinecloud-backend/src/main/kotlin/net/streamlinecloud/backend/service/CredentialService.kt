@@ -32,6 +32,12 @@ class CredentialService(
     fun findTemporaryByIdentifier(identifier: String): Credential? =
         temporaryCredentials.stream().filter { credential -> credential.identifier == identifier}.findFirst().getOrNull()
 
+    fun isKeyValid(key: String): Boolean {
+        if (findTemporaryByKey(key) != null) return true
+        if (findPermanentByKey(key) != null) return true
+        return false
+    }
+
     private fun register(prefix: String, permanent: Boolean, identifier: String): Credential {
         val credential = Credential(
             identifier,
