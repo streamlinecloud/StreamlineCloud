@@ -5,8 +5,13 @@ import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import net.streamlinecloud.api.node.StreamlineNode
+import net.streamlinecloud.api.server.StreamlineServer
+import net.streamlinecloud.backend.repository.RunningServerRepository
+import net.streamlinecloud.backend.service.ActiveSessionService
+import net.streamlinecloud.backend.service.CredentialService
 import net.streamlinecloud.backend.service.NodeService
 import org.springframework.http.HttpHeaders
+import org.springframework.messaging.MessageDeliveryException
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
@@ -16,7 +21,9 @@ import org.springframework.web.filter.OncePerRequestFilter
 
 @Component
 class ApiKeyAuthFilter(
-    val nodeService: NodeService
+    val nodeService: NodeService,
+    val credentialService: CredentialService,
+    val serverRepository: RunningServerRepository,
 ) : OncePerRequestFilter() {
 
     val publicPaths = listOf(
@@ -46,24 +53,52 @@ class ApiKeyAuthFilter(
 
         val token = authHeader.removePrefix("Bearer ").trim()
 
-        //TODO:
-        val uuid: String? = "nodeService.getUuidByKey(token)"
-        if (uuid == null) {
+        if (!credentialService.isKeyValid(token)) {
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED)
             return
         }
 
-        val node: StreamlineNode? = nodeService.getByUuid(uuid)
-        if (node == null) {
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED)
-            return
-        }
+        if (token.startsWith("node_") || token.startsWith("user_")) {
+            val uuid: String? = credentialService.findPermanentByKey(token)?.identifier
+            if (uuid == null) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED)
+                return
+            }
 
-        val auth = UsernamePasswordAuthenticationToken(
-            node, null,
-            listOf(SimpleGrantedAuthority("ROLE_API_USER"))
-        )
-        SecurityContextHolder.getContext().authentication = auth
+            val node: StreamlineNode? = nodeService.getByUuid(uuid)
+            if (node == null) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED)
+                return
+            }
+
+            val auth = UsernamePasswordAuthenticationToken(
+                node, null,
+                listOf(SimpleGrantedAuthority("ROLE_API_USER"))
+            )
+            SecurityContextHolder.getContext().authentication = auth
+
+        } else if (token.startsWith("server_")) {
+
+            val uuid: String? = credentialService.findTemporaryByKey(token)?.identifier
+            if (uuid == null) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED)
+                return
+            }
+
+            val server: StreamlineServer? =
+                serverRepository.runningServers.firstOrNull() { server -> server.uuid == uuid }
+            if (server == null) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED)
+                return
+            }
+
+            val auth = UsernamePasswordAuthenticationToken(
+                server, null,
+                listOf(SimpleGrantedAuthority("ROLE_API_USER"))
+            )
+            SecurityContextHolder.getContext().authentication = auth
+
+        }
 
         filterChain.doFilter(request, response)
     }
