@@ -55,15 +55,28 @@ class SessionController(
 
     }
 
-    @Operation(summary = "Provides information about the node related to the current session")
-    @GetMapping("/info")
-    fun info(authentication: Authentication): ResponseEntity<StreamlineNode>? {
-        val node: StreamlineNode = authentication.principal as StreamlineNode
+    @Operation(summary = "Provides the principal of the current session.")
+    @GetMapping("/principal")
+    fun info(authentication: Authentication): ResponseEntity<out Any> {
 
-        if (sessionService.getSession(node.uuid) != null)
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        if (authentication.principal is StreamlineNode) {
+            val node: StreamlineNode = authentication.principal as StreamlineNode
 
-        return ResponseEntity.status(HttpStatus.OK).body(node);
+            if (sessionService.getSession(node.uuid) != null)
+                return ResponseEntity.status(HttpStatus.CONFLICT).build();
+
+            return ResponseEntity.status(HttpStatus.OK).body(node);
+
+        } else {
+            val serverUuid: String = authentication.principal as String
+
+            if (sessionService.getSession(serverUuid) != null)
+                return ResponseEntity.status(HttpStatus.CONFLICT).build();
+
+            return ResponseEntity.status(HttpStatus.OK).body(serverRepository.runningServers.firstOrNull { server -> server.uuid == serverUuid })
+
+        }
+
     }
 
     @Operation(summary = "Provides information related to the current session")

@@ -93,7 +93,7 @@ class ApiKeyAuthFilter(
             }
 
             val auth = UsernamePasswordAuthenticationToken(
-                server, null,
+                server.uuid, null,
                 listOf(SimpleGrantedAuthority("ROLE_API_USER"))
             )
             SecurityContextHolder.getContext().authentication = auth

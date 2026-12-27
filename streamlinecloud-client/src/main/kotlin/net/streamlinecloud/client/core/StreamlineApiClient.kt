@@ -55,7 +55,7 @@ class StreamlineApiClient(
             if (connected) return@runBlocking "done"
 
             try {
-                val res: HttpResponse = httpClient.get("/session/info")
+                val res: HttpResponse = httpClient.get("/session/principal")
                 if (res.status.value != 200) {
                     onError("Initial handshake failed with status code " + res.status)
                     return@runBlocking "done"
