@@ -58,7 +58,6 @@ class SessionController(
     @Operation(summary = "Provides the principal of the current session.")
     @GetMapping("/principal")
     fun info(authentication: Authentication): ResponseEntity<out Any> {
-
         if (authentication.principal is StreamlineNode) {
             val node: StreamlineNode = authentication.principal as StreamlineNode
 
@@ -82,9 +81,16 @@ class SessionController(
     @Operation(summary = "Provides information related to the current session")
     @GetMapping("/active-session-info")
     fun activeSessionInfo(authentication: Authentication): ResponseEntity<ActiveBackendSession>? {
-        val node: StreamlineNode = authentication.principal as StreamlineNode
+        if (authentication.principal is StreamlineNode) {
+            val node: StreamlineNode = authentication.principal as StreamlineNode
 
-        return ResponseEntity.status(HttpStatus.OK).body(sessionService.getSession(node.uuid));
+            return ResponseEntity.status(HttpStatus.OK).body(sessionService.getSession(node.uuid))
+
+        } else {
+            return ResponseEntity.status(HttpStatus.OK).body(sessionService.getSession(authentication.principal.toString()))
+
+        }
+
     }
 
     @PutMapping("/templates")
